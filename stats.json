@@ -1,0 +1,65 @@
+{
+  "train": {
+    "dialogues": 9101,
+    "counts": {
+      "selected": 5119,
+      "short": 150,
+      "duplicate": 43
+    },
+    "n": 4926,
+    "classes": [
+      1476,
+      884,
+      575,
+      461,
+      375,
+      389,
+      403,
+      363
+    ],
+    "sessions": 3723,
+    "sha256": "737f9be2c591b021dbfa1ff177b4ff0e5d8f81f03d3158ab9ea9a2fdaeed8909"
+  },
+  "val": {
+    "dialogues": 800,
+    "counts": {
+      "selected": 470,
+      "duplicate": 6,
+      "short": 16
+    },
+    "n": 448,
+    "classes": [
+      137,
+      91,
+      53,
+      34,
+      22,
+      47,
+      29,
+      35
+    ],
+    "sessions": 330,
+    "sha256": "2a2a806146b5b6f39aaa280531ca067a02a98bdb4092f63de4f808024d141c61"
+  },
+  "test": {
+    "dialogues": 800,
+    "counts": {
+      "selected": 451,
+      "short": 15,
+      "duplicate": 8
+    },
+    "n": 428,
+    "classes": [
+      111,
+      90,
+      54,
+      37,
+      21,
+      43,
+      53,
+      19
+    ],
+    "sessions": 347,
+    "sha256": "7284125cbed0fb5beb7cd4526f3c1fd7b7a14add55862743bbd25d81a8ae86eb"
+  }
+}

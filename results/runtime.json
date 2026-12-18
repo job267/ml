@@ -1,0 +1,6 @@
+{
+  "seconds": 397.84190702438354,
+  "peak_MiB": 5430.74658203125,
+  "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "torch": "2.8.0+cu126"
+}

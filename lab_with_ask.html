@@ -1,0 +1,63 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>决策实验室 · CSDS</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f6;color:#132f38;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif}header{background:#112e39;color:white}header div,main{max-width:1180px;margin:auto;padding:22px 4%}header div,nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header div,.row{justify-content:space-between}header b{letter-spacing:1px}header span{color:#a2e8d6;font-size:13px}
+h1{font-size:clamp(25px,4vw,38px);margin:8px 0 3px;letter-spacing:-1px}h2{font-size:19px;margin:0 0 14px}p{margin:8px 0 12px}small,.hint,footer{color:#526b72;font-size:13px}button,select,input{background:white;font:inherit;color:inherit;border:1px solid #c8d7dc;border-radius:8px;padding:8px 12px;max-width:100%}button,select{cursor:pointer}button:hover{border-color:#108578}button.on,.primary{color:white;background:#09695f;border-color:#09695f}nav{margin:22px 0}nav button{border:0;background:transparent;font-weight:600}
+article,.tile{background:white;border:1px solid #dee7ea;border-radius:14px;padding:21px;margin-bottom:16px}article.showcase{background:#113845;color:#fff}article.showcase small{color:#bbe0da}strong{font-size:28px;font-variant-numeric:tabular-nums}.tiles,.two{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.two{grid-template-columns:1.15fr 1fr}.tile strong{display:block;color:#09695f}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;font-size:14px;white-space:nowrap}td,th{text-align:right;padding:11px 10px;border-bottom:1px solid #edf2f3;font-variant-numeric:tabular-nums}th{color:#536973;font-weight:500}td:first-child,th:first-child{text-align:left}tr.mark{background:#e5f6ef;color:#08574e;font-weight:bold}
+.bar{display:flex;border-radius:5px;height:16px;overflow:hidden;margin:15px 0}.bar i{display:block}input[type=range]{padding:0;width:100%;accent-color:#0b796c}.tag{background:#e6f4f0;color:#046057;display:inline-block;padding:4px 9px;border-radius:6px;font-size:13px;margin:2px}.stage{border-left:3px solid #16a38a;padding-left:15px;margin:16px 0}.track{height:8px;background:#e8eff1;border-radius:4px;overflow:hidden}.track i{display:block;height:100%;background:#0b8573}.prob{display:grid;grid-template-columns:1.4fr 1fr 56px;align-items:center;gap:8px;font-size:13px;margin:7px 0}.prob span:last-child{text-align:right}footer{margin:14px 0 32px}.warn{color:#975422;background:#fff5e4;border-radius:8px;padding:10px}input[type=text]{width:100%;margin:6px 0 11px}button:disabled{opacity:.55;cursor:progress}svg{width:100%;height:auto}#sub{min-height:26px}
+@media(max-width:710px){.tiles{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}article,.tile{padding:15px}nav{gap:3px}nav button{padding:8px}strong{font-size:23px}}</style>
+<header><div><b>◈　决策实验室　 /　CSDS</b><span id=status></span></div></header>
+<main><div class=row><h1>回答、追问，还是转人工？</h1><select id=sc aria-label="成本场景"></select></div>
+<p class=hint id=sub></p>
+<nav id=tabs></nav><div id=body></div>
+<footer>Qwen3-0.6B · 428 条测试片段 · 347 个会话。策略回放展示固定种子 0，人工复核只计假设代价，不算答对。追问在回放中仅揭示已有关键发言，不代表真实用户响应。所有数据均在本地处理。</footer></main>
+<script>
+const data=__LABDATA__, $=x=>document.getElementById(x), pct=x=>(x*100).toFixed(1)+'%',fix=x=>x.toFixed(3),live=location.protocol==='http:',C=['#119d83','#eeb54c','#d76c52'],modes={svm:'首句 SVM',qwen:'首句 Qwen',ask:'全部追问 → SVM',askq:'全部追问 → Qwen',rule:'阈值规则',noAsk:'策略 · 禁止追问',noQ:'策略 · 禁止 Qwen',raw:'策略 · 未校准',rl:'自适应策略'},scenes={normal:'常规服务',busy:'人工繁忙',cheap:'追问便宜',gpu:'算力昂贵',auto:'全自动处理'},names={svm:'SVM',continued:'继续 SFT',dpo:'DPO',hybrid:'混合损失'},tabs=['分流总览','逐条回放','校准对比','推理预算','分流试验','自主追问','信息增益']
+let tab=0,pos=0,mode='rl',filter='all',stage='0',serial=0
+$('status').textContent=live?'● 本地服务模式':'● 离线回放模式'
+$('sc').innerHTML=Object.entries(scenes).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')
+const scene=()=>$('sc').value,run=()=>data.runs[scene()],box=(label,x,tip)=>'<div class="tile"><small>'+label+'</small><strong>'+x+'</strong><small>'+tip+'</small></div>'
+function draw(){
+serial++;let [q,a,h]=data.cost[scene()]
+$('sub').textContent='误分 1　·　Qwen 每次 '+q+'　·　追问一次 '+a+'　·　'+(h>1?'不转人工':'人工复核 '+h)+'　｜　切换场景使用重新训练的策略'
+$('tabs').innerHTML=tabs.map((x,i)=>'<button class="'+(tab===i?'on':'')+'" onclick="tab='+i+';draw()">'+x+'</button>').join('')
+;[overview,replay,calibration,budget,interactive,chat,igPanel][tab]()}
+$('sc').onchange=()=>{filter='all';draw()}
+function overview(){
+let r=run(),s=r.rl.stats[0],n=428,cv=s.human,w=s.wrong,best=Object.keys(modes).sort((a,b)=>r[a].stats[0].cost-r[b].stats[0].cost)[0]
+let html='<div class=tiles>'+box('策略自动准确率',pct(s.acc),'只统计未转人工的请求')+box('自动覆盖率',pct(1-cv/n),(n-cv)+' 条自动处理')+box('模型调用',s.calls,'每条最多两次')+box('追问次数',s.ask,'每条最多一次')+'</div>'
+html+='<article class=showcase><div class=row><h2>428 条工单的最终去向</h2><small>自适应策略　/　平均代价 '+fix(s.cost)+'</small></div><div class=bar>'+[n-cv-w,cv,w].map((v,i)=>'<i style="background:'+C[i]+';width:'+pct(v/n)+'"></i>').join('')+'</div><div class=row><span>自动正确 '+(n-cv-w)+'　 ·　 人工复核 '+cv+'　 ·　 自动误分 '+w+'</span><button style="color:#123b41" onclick="tab=1;filter=\'ask\';draw()">查看决策路径 →</button></div></article>'
+html+='<article><div class=row><h2>同一批请求，不同策略</h2><span class=tag>样本代价最低 · '+modes[best]+'</span></div><div class=scroll><table><tr><th>策略</th><th>调用</th><th>追问</th><th>转人工</th><th>自动准确率</th><th>误分</th><th>代价 ↓</th></tr>'
+for(let k of Object.keys(modes)){let v=r[k].stats[0];html+='<tr class="'+(k===best?'mark':'')+'"><td>'+modes[k]+'</td>'+[v.calls,v.ask,v.human,pct(v.acc),v.wrong,v.cost.toFixed(4)].map(x=>'<td>'+x+'</td>').join('')+'</tr>'}
+html+='</table></div><p class=hint>平均代价 =（误分数 + 调用费 + 追问费 + 复核费）÷ 428。固定成本是实验假设。少数场景中策略可选择完全不调用 Qwen。</p></article>'
+let y=r.rl.curve,max=Math.max(...y),min=Math.min(...y)
+html+='<article><h2>策略训练 · 每轮采样代价</h2><svg viewBox="0 0 800 128"><path d="M5 112 H795" stroke="#bdd3da"/><polyline fill="none" stroke="#118779" stroke-width="2.2" points="'+y.map((v,i)=>[5+i*7.95,107-95*(v-min)/(max-min||1)].join(',')).join(' ')+'"/></svg><div class=row><small>第 1 轮　'+fix(y[0])+'</small><small>第 100 轮　'+fix(y[99])+'</small></div></article>'
+$('body').innerHTML=html}
+function bars(p){return p.map((v,i)=>'<div class=prob><span>'+data.labels[i]+'</span><div class=track><i style="width:'+pct(v)+'"></i></div><span>'+pct(v)+'</span></div>').join('')}
+function replay(){
+let t=run()[mode].detail,ids=t.ask.map((_,i)=>i).filter(i=>filter==='all'||t[filter][i])
+if(!ids.length){$('body').innerHTML='<article>这一场景没有符合条件的片段。 <button onclick="filter=\'all\';draw()">查看全部</button></article>';return}
+if(!ids.includes(pos))pos=ids[0]
+let i=pos,j=ids.indexOf(i),seq=[0];if(t.pre[i])seq.push(1);if(t.ask[i])seq.push(2);if(t.post[i])seq.push(3)
+let html='<article><div class=row><h2>片段 #'+(i+1)+'　<small>'+ (j+1)+' / '+ids.length+'</small></h2><select id=pick>'+['rl','rule','noAsk','noQ','qwen','askq'].map(k=>'<option value="'+k+'" '+(k===mode?'selected':'')+'>'+modes[k]+'</option>').join('')+'</select><select id=fl>'+Object.entries({all:'全部片段',ask:'曾经追问',human:'转人工',wrong:'自动误分',calls:'调用了 Qwen'}).map(([k,v])=>'<option value="'+k+'" '+(filter===k?'selected':'')+'>'+v+'</option>').join('')+'</select></div><input aria-label="回放序号" id=slider type=range min=0 max="'+(ids.length-1)+'" value="'+j+'"><div class=row><button id=prev>← 上一条</button><span class=tag>真实类别　'+data.labels[data.y[i]]+'</span><button id=next>下一条 →</button></div></article>'
+html+='<div class=two><article><h2>这条请求如何处理</h2>'+seq.map(k=>'<div class=stage><b>'+['首句 · SVM','首句 · Qwen','追问后 · SVM','追问后 · Qwen'][k]+'</b><p>'+data.labels[data.P[k][i].indexOf(Math.max(...data.P[k][i]))]+'　'+pct(Math.max(...data.P[k][i]))+'</p></div>').join('')+'<p class=hint>'+(t.ask[i]?(data.extra[i]?'记录中存在补充发言':'记录中没有新增信息'):'本条没有追问')+'</p><h2>'+(t.human[i]?'转人工':(t.wrong[i]?'误分':'正确')+' · '+data.labels[data.P[(t.ask[i]?2:0)+t.last[i]][i].indexOf(Math.max(...data.P[(t.ask[i]?2:0)+t.last[i]][i]))])+'</h2><small>本条代价 '+fix(t.loss[i])+' · 仅展示模型分数及路径，隐藏对话原文。</small></article><article><h2>最后一次观察的类别概率</h2>'+bars(data.P[seq.at(-1)][i])+'</article></div>'
+$('body').innerHTML=html;$('pick').onchange=e=>{mode=e.target.value;filter='all';replay()};$('fl').onchange=e=>{filter=e.target.value;replay()};$('slider').onchange=e=>{pos=ids[+e.target.value];replay()};$('prev').onclick=()=>{pos=ids[(j+ids.length-1)%ids.length];replay()};$('next').onclick=()=>{pos=ids[(j+1)%ids.length];replay()}}
+function calibration(){
+let html='<article><h2>给模型的自信程度做一次体检</h2><button id=fir>仅看首句</button> <button id=ful>完整关键发言</button><p class=hint>高置信误判为最高概率至少 90% 且选错类别。温度缩放只改变概率，不改变预测次序。该页比较全部样本，与分流成本无关。</p><div class=scroll><table><tr><th>模型</th><th>准确率</th><th>温度</th><th>原 NLL</th><th>校准 NLL</th><th>高置信误判</th></tr>'
+for(let k in names){let m=data.metrics[k+stage];html+='<tr><td>'+names[k]+'</td><td>'+pct(m.correct/428)+'</td><td>'+fix(m.T)+'</td><td>'+fix(m.nll)+'</td><td>'+fix(m.cal)+'</td><td>'+m.high+' → '+m.after+'</td></tr>'}
+$('body').innerHTML=html+'</table></div></article><article><h2>混合目标如何训练</h2><p>单负例 DPO + 全词表交叉熵 + 0.5 × 八类 Brier 损失。前两项兼顾相对偏好和正确字母，最后一项惩罚概率与标准标签之间的偏差。</p><p class=hint>SVM 的原始分数经 softmax 后仅作为未校准基线。温度仅在独立的校准子集上拟合。</p></article>'
+$('fir').className=stage==='0'?'on':'';$('ful').className=stage==='1'?'on':'';$('fir').onclick=()=>{stage='0';calibration()};$('ful').onclick=()=>{stage='1';calibration()}}
+function budget(){
+let b=data.budget;
+$('body').innerHTML='<article><h2>把额外计算留给最不确定的首句</h2><p>每条请求先运行一次混合模型，再对指定比例的低置信样本交换标签列表顺序，额外运行两次，取三组分数的平均值。</p><div class=row><label for=quota>复算配额</label><strong id=share></strong></div><input id=quota type=range min=0 max=100 value=25><div class=row><small>不复算</small><small>所有首句都复算</small></div></article><div id=numbers class=tiles></div><article id=bench></article>';
+function refresh(){
+let i=+$('quota').value,[n,correct,tok,plus,minus]=b.rows[i];$('share').textContent=i+'%';
+$('numbers').innerHTML=box('答对',correct+' / 428',pct(correct/428))+box('推理次数',428+n*2,n+' 条参与复算')+box('输入 token',tok.toLocaleString(),'不含批内填充')+box('净增正确',plus-minus,'改对 '+plus+' · 改错 '+minus);
+$('bench').innerHTML='<h2>相同问题，多算两次还是补充信息？</h2>'+[['首句单次',b.rows[0][1],b.rows[0][2]],['当前配额',correct,tok],['完整发言单次',b.full[0],b.full[1]]].map(([k,x,t])=>'<div class=row><b>'+k+'</b><span>'+x+' 条正确 · '+t.toLocaleString()+' token</span></div><div class=bar><i style="background:#128674;width:'+pct(t/b.rows[100][2])+'"></i></div>').join('')+'<p class=hint>条长表示输入 token。完整发言来自历史记录，可能需要追问，成本未含在 token 内。此页是独立预算实验，不随业务场景改变；滑块仅供观察，不用于选择最终阈值。</p>'}
+$('quota').oninput=refresh;refresh()}
+function interactive(){
+$('body').innerHTML='<article><h2>输入一条新的客服请求</h2><p>本机执行 SVM 和混合损失 Qwen。首次调用 GPU 需要加载模型，请输入虚构示例，不要填写个人信息。</p>'+(live?'':'<p class=warn>当前为离线回放。启动本地服务后，在 http://127.0.0.1:8757/ 打开分流试验。</p>')+'<select id=method><option value=rl>策略梯度</option><option value=rule>阈值分流</option><option value=qwen>直接调用混合模型</option></select><input type=text maxlength=96 id=msg placeholder="例如：已经取消了还没收到钱"><div id=follow hidden><label id=generated></label><input type=text id=reply maxlength=96></div><button class=primary id=go '+(live?'':'disabled')+'>运行策略</button> <button id=reset>重置</button></article><div id=out></div>'
+$('reset').onclick=()=>{serial++;interactive()};$('go').onclick=async()=>{if(!$('msg').value.trim())return;let ticket=++serial;$('go').disabled=true;$('out').textContent='本机推理中…';try{let r=await fetch('/infer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:$('method').value,text:$('msg').value,reply:$('reply').value,scene:scene()})});if(!r.ok)throw Error();let o=await r.json();if(ticket!==serial)return;$('follow').hidden=!o.ask;$('generated').textContent=o.question||'';$('msg').readOnly=true;$('method').disabled=true;$('out').innerHTML='<article><h2>'+o.answer+'</h2><span class=tag>当前路径调用 Qwen '+o.calls+' 次</span></article><div class=two>'+o.events.map(e=>'<article><h2>'+['首句 SVM','首句 Qwen','补充后 SVM','补充后 Qwen'][e.step]+'</h2>'+bars(e.prob)+'</article>').join('')+'</div>'}catch(e){if(ticket===serial)$('out').textContent='未能完成推理，请检查服务窗口、模型目录和 CUDA 环境。'}finally{if(ticket===serial)$('go').disabled=false}}}
+__CHAT__
+__IG__
+if(location.hash==='#ig')tab=6;
+if(location.hash==='#ask')tab=5;draw()</script></html>

@@ -1,0 +1,29 @@
+{
+  "5": {
+    "n": 80,
+    "svm": 70,
+    "original": 17,
+    "small": 38,
+    "sft": 68,
+    "continued": 69,
+    "dpo": 68
+  },
+  "11": {
+    "n": 240,
+    "svm": 200,
+    "original": 33,
+    "small": 102,
+    "sft": 197,
+    "continued": 197,
+    "dpo": 193
+  },
+  "31": {
+    "n": 108,
+    "svm": 91,
+    "original": 20,
+    "small": 45,
+    "sft": 91,
+    "continued": 92,
+    "dpo": 90
+  }
+}

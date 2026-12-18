@@ -1,0 +1,13 @@
+raw/
+__pycache__/
+*.pyc
+*.log
+*.joblib
+*.safetensors
+*.docx
+*.pdf
+*.png
+*.zip
+.env*
+report*.py
+clarify_dialogues.json
